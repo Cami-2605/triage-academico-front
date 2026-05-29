@@ -1,0 +1,842 @@
+<ng-container *ngIf="!session?.token; else authenticatedShell">
+  <div class="app auth-layout">
+    <section class="auth-panel">
+      <div class="brand">
+        <div class="brand-mark">TA</div>
+        <div class="brand-copy">
+          <strong>Triage Académico</strong>
+          <span>Universidad del Quindío</span>
+        </div>
+      </div>
+
+      <div>
+        <h1>Gestión clara para solicitudes académicas.</h1>
+        <p>
+          Priorización, trazabilidad e inteligencia asistida para que cada caso avance con contexto y responsable.
+        </p>
+      </div>
+
+      <div class="auth-metrics" aria-label="Indicadores del sistema">
+        <div class="auth-metric">
+          <strong>5</strong>
+          <span>estados de atención</span>
+        </div>
+        <div class="auth-metric">
+          <strong>4</strong>
+          <span>niveles de prioridad</span>
+        </div>
+        <div class="auth-metric">
+          <strong>3</strong>
+          <span>roles operativos</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-visual">
+      <div class="login-card">
+        <h2>Ingreso al sistema</h2>
+        <p>Conecta con el backend en ejecución y conserva la sesión JWT en este navegador.</p>
+
+        <form class="form-grid" (ngSubmit)="handleLogin()" #loginForm="ngForm">
+          <div class="field">
+            <label for="apiBase">API backend</label>
+            <input id="apiBase" name="apiBase" [(ngModel)]="loginModel.apiBase" autocomplete="url" required />
+          </div>
+          <div class="form-grid two">
+            <div class="field">
+              <label for="cedula">Cédula</label>
+              <input id="cedula" name="cedula" [(ngModel)]="loginModel.cedula" autocomplete="username" required />
+            </div>
+            <div class="field">
+              <label for="password">Contraseña</label>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                [(ngModel)]="loginModel.password"
+                autocomplete="current-password"
+                required
+              />
+            </div>
+          </div>
+          <button class="btn primary" type="submit" [disabled]="loginForm.invalid || loading">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M20 13c0 5-3.5 7.5-7.7 8.9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.5a1.3 1.3 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+            Entrar
+          </button>
+        </form>
+
+        <div class="demo-logins">
+          <button type="button" (click)="fillDemo('admin')">Admin</button>
+          <button type="button" (click)="fillDemo('gestor')">Gestor</button>
+          <button type="button" (click)="fillDemo('estudiante')">Estudiante</button>
+        </div>
+
+        <div class="auth-tabs">
+          <button type="button" [class.is-active]="activeAuthTab === 'access'" (click)="setAuthTab('access')">
+            Acceso
+          </button>
+          <button type="button" [class.is-active]="activeAuthTab === 'activate'" (click)="setAuthTab('activate')">
+            Activar
+          </button>
+          <button type="button" [class.is-active]="activeAuthTab === 'recover'" (click)="setAuthTab('recover')">
+            Recuperar
+          </button>
+          <button type="button" [class.is-active]="activeAuthTab === 'reset'" (click)="setAuthTab('reset')">
+            Cambiar clave
+          </button>
+        </div>
+
+        <div class="preview-board" *ngIf="activeAuthTab === 'access'">
+          <div class="preview-top">
+            <span class="badge green">Backend esperado: /api</span>
+            <span class="badge">JWT</span>
+          </div>
+          <div class="preview-bars">
+            <div class="preview-bar">
+              <span>Registradas</span>
+              <div class="bar-track"><div class="bar-fill" style="width: 78%"></div></div>
+              <b>78%</b>
+            </div>
+            <div class="preview-bar">
+              <span>En atención</span>
+              <div class="bar-track"><div class="bar-fill" style="width: 54%"></div></div>
+              <b>54%</b>
+            </div>
+            <div class="preview-bar">
+              <span>Cerradas</span>
+              <div class="bar-track"><div class="bar-fill" style="width: 31%"></div></div>
+              <b>31%</b>
+            </div>
+          </div>
+        </div>
+
+        <form class="form-grid" *ngIf="activeAuthTab === 'activate'" (ngSubmit)="activateAccount()" #activationForm="ngForm">
+          <div class="form-grid two">
+            <div class="field">
+              <label for="activationCedula">Cédula</label>
+              <input id="activationCedula" name="cedula" [(ngModel)]="activationModel.cedula" required />
+            </div>
+            <div class="field">
+              <label for="activationCode">Código</label>
+              <input id="activationCode" name="codigo" [(ngModel)]="activationModel.codigo" required />
+            </div>
+          </div>
+          <button class="btn secondary" type="submit" [disabled]="activationForm.invalid || loading">Activar cuenta</button>
+        </form>
+
+        <form class="form-grid" *ngIf="activeAuthTab === 'recover'" (ngSubmit)="recoverPassword()" #recoverForm="ngForm">
+          <div class="field">
+            <label for="recoverEmail">Correo</label>
+            <input id="recoverEmail" name="correo" type="email" [(ngModel)]="recoverModel.correo" required />
+          </div>
+          <button class="btn secondary" type="submit" [disabled]="recoverForm.invalid || loading">Solicitar código</button>
+        </form>
+
+        <form class="form-grid" *ngIf="activeAuthTab === 'reset'" (ngSubmit)="resetPassword()" #resetForm="ngForm">
+          <div class="form-grid two">
+            <div class="field">
+              <label for="resetEmail">Correo</label>
+              <input id="resetEmail" name="correo" type="email" [(ngModel)]="resetModel.correo" required />
+            </div>
+            <div class="field">
+              <label for="resetCode">Código</label>
+              <input id="resetCode" name="codigo" [(ngModel)]="resetModel.codigo" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="newPassword">Nueva contraseña</label>
+            <input id="newPassword" name="newPassword" type="password" [(ngModel)]="resetModel.newPassword" required />
+          </div>
+          <button class="btn secondary" type="submit" [disabled]="resetForm.invalid || loading">Guardar contraseña</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</ng-container>
+
+<ng-template #authenticatedShell>
+  <div class="app shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">TA</div>
+        <div class="brand-copy">
+          <strong>Triage Académico</strong>
+          <span>{{ label(session?.role) }}</span>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navegación principal">
+        <button type="button" [class.is-active]="activeView === 'dashboard'" (click)="setView('dashboard')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="m3 10 9-7 9 7" />
+            <path d="M5 10v10h14V10" />
+            <path d="M9 20v-6h6v6" />
+          </svg>
+          <span>Tablero</span>
+        </button>
+        <button type="button" [class.is-active]="activeView === 'solicitudes'" (click)="setView('solicitudes')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <rect width="8" height="4" x="8" y="2" rx="1" />
+            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+          </svg>
+          <span>Solicitudes</span>
+        </button>
+        <button type="button" [class.is-active]="activeView === 'nueva'" (click)="setView('nueva')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <path d="M14 2v6h6" />
+            <path d="M12 18v-6" />
+            <path d="M9 15h6" />
+          </svg>
+          <span>Nueva solicitud</span>
+        </button>
+        <button type="button" *ngIf="isManager" [class.is-active]="activeView === 'usuarios'" (click)="setView('usuarios')">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path d="M22 21v-2a4 4 0 0 0-3-3.9" />
+            <path d="M16 3.1a4 4 0 0 1 0 7.8" />
+          </svg>
+          <span>Usuarios</span>
+        </button>
+      </nav>
+
+      <div class="session-card">
+        <strong>{{ session?.user?.nombre || 'Usuario' }}</strong>
+        <span>{{ session?.user?.cedula || 'Sesión activa' }}</span>
+        <span>{{ session?.user?.email || apiBase }}</span>
+      </div>
+    </aside>
+
+    <main class="content">
+      <header class="topbar">
+        <div class="view-title">
+          <ng-container [ngSwitch]="activeView">
+            <ng-container *ngSwitchCase="'solicitudes'">
+              <h1>Solicitudes</h1>
+              <p>Filtra, clasifica, prioriza y revisa el historial de atención.</p>
+            </ng-container>
+            <ng-container *ngSwitchCase="'nueva'">
+              <h1>Nueva solicitud</h1>
+              <p>Registra casos académicos y solicita sugerencias de IA.</p>
+            </ng-container>
+            <ng-container *ngSwitchCase="'usuarios'">
+              <h1>Usuarios</h1>
+              <p>Consulta responsables y registra nuevos usuarios del sistema.</p>
+            </ng-container>
+            <ng-container *ngSwitchDefault>
+              <h1>Tablero operativo</h1>
+              <p>Panorama de carga, prioridad y avance de solicitudes.</p>
+            </ng-container>
+          </ng-container>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="api-pill" [attr.data-state]="apiState">
+            <span class="loader" *ngIf="syncing"></span>
+            {{ apiState === 'error' ? 'API con error' : 'API conectada' }}
+          </span>
+          <button class="btn secondary icon-btn" type="button" title="Actualizar" (click)="bootstrapData()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16" />
+              <path d="M3 21v-5h5" />
+              <path d="M3 12A9 9 0 0 1 18.5 5.8L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+          </button>
+          <button class="btn ghost icon-btn" type="button" title="Cerrar sesión" (click)="logout()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <path d="m16 17 5-5-5-5" />
+              <path d="M21 12H9" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="notice" *ngIf="lastError">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 16v-4" />
+          <path d="M12 8h.01" />
+        </svg>
+        <div>
+          <strong>Conexión pendiente</strong>
+          <span>{{ lastError }}</span>
+        </div>
+      </div>
+
+      <ng-container [ngSwitch]="activeView">
+        <ng-container *ngSwitchCase="'solicitudes'">
+          <section class="requests-layout">
+            <div class="panel">
+              <form class="filters" (ngSubmit)="loadSolicitudes()">
+                <div class="field">
+                  <label for="estadoSolicitud">Estado</label>
+                  <select id="estadoSolicitud" name="estadoSolicitud" [(ngModel)]="filters.estadoSolicitud">
+                    <option value="">Todos</option>
+                    <option *ngFor="let estado of enums.estados" [value]="estado">{{ label(estado) }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="tipoSolicitud">Tipo</label>
+                  <select id="tipoSolicitud" name="tipoSolicitud" [(ngModel)]="filters.tipoSolicitud">
+                    <option value="">Todos</option>
+                    <option *ngFor="let tipo of enums.tipos" [value]="tipo">{{ label(tipo) }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="prioridad">Prioridad</label>
+                  <select id="prioridad" name="prioridad" [(ngModel)]="filters.prioridad">
+                    <option value="">Todos</option>
+                    <option *ngFor="let prioridad of enums.prioridades" [value]="prioridad">{{ label(prioridad) }}</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="idResponsable">Responsable ID</label>
+                  <input id="idResponsable" name="idResponsable" [(ngModel)]="filters.idResponsable" inputmode="numeric" />
+                </div>
+                <div class="filter-actions">
+                  <button class="btn primary icon-btn" type="submit" title="Filtrar">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <path d="M3 5h18" />
+                      <path d="M6 12h12" />
+                      <path d="M10 19h4" />
+                    </svg>
+                  </button>
+                  <button class="btn secondary icon-btn" type="button" title="Limpiar filtros" (click)="clearFilters()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </div>
+              </form>
+
+              <div class="request-list" *ngIf="solicitudes.length; else emptySolicitudes">
+                <article
+                  class="request-card"
+                  *ngFor="let solicitud of solicitudes"
+                  [class.is-selected]="solicitud.id === selectedSolicitudId"
+                  (click)="selectSolicitud(solicitud.id)"
+                >
+                  <div class="request-card-head">
+                    <h3>#{{ solicitud.id }} · {{ label(solicitud.tipoSolicitud) }}</h3>
+                    <span class="status-badge" [attr.data-status]="solicitud.estadoSolicitud">{{ label(solicitud.estadoSolicitud) }}</span>
+                  </div>
+                  <p>{{ solicitud.descripcion || 'Sin descripción' }}</p>
+                  <div class="request-card-foot">
+                    <span class="badge">{{ label(solicitud.canalOrigen) }}</span>
+                    <span class="priority-badge" [attr.data-priority]="solicitud.tipoPrioridad || ''">
+                      {{ label(solicitud.tipoPrioridad || 'Sin prioridad') }}
+                    </span>
+                    <span class="badge green">{{ solicitud.solicitanteNombre || 'Solicitante' }}</span>
+                  </div>
+                </article>
+              </div>
+
+              <ng-template #emptySolicitudes>
+                <div class="empty-state">
+                  <div>
+                    <h2>Sin resultados</h2>
+                    <p>Ajusta los filtros o registra una nueva solicitud.</p>
+                  </div>
+                </div>
+              </ng-template>
+            </div>
+
+            <aside class="detail-panel" *ngIf="selectedSolicitud as solicitud; else selectSolicitudHint">
+              <div class="detail-head">
+                <div class="detail-title">
+                  <h2>Solicitud #{{ solicitud.id }}</h2>
+                  <p>{{ label(solicitud.tipoSolicitud) }} · {{ label(solicitud.canalOrigen) }}</p>
+                </div>
+                <span class="status-badge" [attr.data-status]="solicitud.estadoSolicitud">{{ label(solicitud.estadoSolicitud) }}</span>
+              </div>
+
+              <div class="description-box">{{ solicitud.descripcion || 'Sin descripción' }}</div>
+
+              <div class="detail-grid">
+                <div class="detail-item"><span>Solicitante</span><strong>{{ solicitud.solicitanteNombre || solicitud.solicitanteId }}</strong></div>
+                <div class="detail-item"><span>Responsable</span><strong>{{ solicitud.responsableNombre || 'Sin asignar' }}</strong></div>
+                <div class="detail-item"><span>Registro</span><strong>{{ formatDateTime(solicitud.fechaRegistro) }}</strong></div>
+                <div class="detail-item"><span>Prioridad</span><strong>{{ label(solicitud.tipoPrioridad) }}</strong></div>
+                <div class="detail-item"><span>Impacto</span><strong>{{ solicitud.impactoPrioridad || 'Sin dato' }}</strong></div>
+                <div class="detail-item"><span>Fecha límite</span><strong>{{ formatDate(solicitud.fechaLimitePrioridad) }}</strong></div>
+              </div>
+
+              <div class="suggestion-box" *ngIf="solicitud.iaResumenGeneral || solicitud.iaTipoSugerido || solicitud.iaPrioridadSugerida">
+                <h3>Sugerencia IA</h3>
+                <dl>
+                  <dt>Tipo</dt>
+                  <dd>{{ label(solicitud.iaTipoSugerido) }}</dd>
+                  <dt>Prioridad</dt>
+                  <dd>{{ label(solicitud.iaPrioridadSugerida) }}</dd>
+                  <dt>Resumen</dt>
+                  <dd>{{ solicitud.iaResumenGeneral || 'Sin resumen' }}</dd>
+                </dl>
+                <div class="row-actions">
+                  <button class="btn success" type="button" (click)="confirmIa(solicitud.id, true)">Confirmar</button>
+                  <button class="btn danger" type="button" (click)="confirmIa(solicitud.id, false)">Rechazar</button>
+                </div>
+              </div>
+
+              <div class="toolbar">
+                <button class="btn soft" type="button" (click)="loadHistory(solicitud.id)">Historial</button>
+                <button class="btn secondary" type="button" (click)="generateSummary(solicitud.id)">Resumen IA</button>
+              </div>
+
+              <div class="notice" *ngIf="summaryFor(solicitud.id) as summary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 16v-4" />
+                  <path d="M12 8h.01" />
+                </svg>
+                <div>
+                  <strong>Resumen IA</strong>
+                  <span>{{ summary }}</span>
+                </div>
+              </div>
+
+              <ng-container *ngIf="isManager">
+                <div class="action-tabs">
+                  <button type="button" [class.is-active]="activeAction === 'clasificar'" (click)="setAction('clasificar')">Clasificar</button>
+                  <button type="button" [class.is-active]="activeAction === 'prioridad'" (click)="setAction('prioridad')">Prioridad</button>
+                  <button type="button" [class.is-active]="activeAction === 'estado'" (click)="setAction('estado')">Estado</button>
+                  <button type="button" [class.is-active]="activeAction === 'cierre'" (click)="setAction('cierre')">Cierre</button>
+                </div>
+
+                <form class="form-grid" *ngIf="activeAction === 'clasificar'" (ngSubmit)="submitClassify()">
+                  <div class="form-grid two">
+                    <div class="field">
+                      <label>Tipo de solicitud</label>
+                      <select name="tipoSolicitud" [(ngModel)]="classifyModel.tipoSolicitud" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let tipo of enums.tipos" [value]="tipo">{{ label(tipo) }}</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Responsable</label>
+                      <select name="idResponsable" [(ngModel)]="classifyModel.idResponsable" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let user of responsableCandidates" [value]="user.id">{{ user.nombre }} · {{ label(user.rol) }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Observaciones</label>
+                    <textarea name="observaciones" [(ngModel)]="classifyModel.observaciones"></textarea>
+                  </div>
+                  <button class="btn primary" type="submit">Clasificar</button>
+                </form>
+
+                <form class="form-grid" *ngIf="activeAction === 'prioridad'" (ngSubmit)="submitPriority()">
+                  <div class="form-grid two">
+                    <div class="field">
+                      <label>Prioridad</label>
+                      <select name="tipoPrioridad" [(ngModel)]="priorityModel.tipoPrioridad" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let prioridad of enums.prioridades" [value]="prioridad">{{ label(prioridad) }}</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Impacto</label>
+                      <input name="impacto" type="number" min="1" max="5" [(ngModel)]="priorityModel.impacto" />
+                    </div>
+                  </div>
+                  <div class="form-grid two">
+                    <div class="field">
+                      <label>Responsable</label>
+                      <select name="idResponsable" [(ngModel)]="priorityModel.idResponsable" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let user of responsableCandidates" [value]="user.id">{{ user.nombre }} · {{ label(user.rol) }}</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Fecha límite</label>
+                      <input name="fechaLimite" type="date" [(ngModel)]="priorityModel.fechaLimite" />
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Justificación</label>
+                    <textarea name="justificacion" maxlength="300" [(ngModel)]="priorityModel.justificacion"></textarea>
+                  </div>
+                  <div class="field">
+                    <label>Observaciones</label>
+                    <textarea name="observaciones" [(ngModel)]="priorityModel.observaciones"></textarea>
+                  </div>
+                  <button class="btn primary" type="submit">Guardar prioridad</button>
+                </form>
+
+                <form class="form-grid" *ngIf="activeAction === 'estado'" (ngSubmit)="submitStatus()">
+                  <div class="form-grid two">
+                    <div class="field">
+                      <label>Estado</label>
+                      <select name="estadoSolicitud" [(ngModel)]="statusModel.estadoSolicitud" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let estado of enums.estados" [value]="estado">{{ label(estado) }}</option>
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label>Responsable</label>
+                      <select name="idResponsable" [(ngModel)]="statusModel.idResponsable" required>
+                        <option value="" disabled>Selecciona</option>
+                        <option *ngFor="let user of responsableCandidates" [value]="user.id">{{ user.nombre }} · {{ label(user.rol) }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label>Observaciones</label>
+                    <textarea name="observaciones" [(ngModel)]="statusModel.observaciones"></textarea>
+                  </div>
+                  <button class="btn primary" type="submit">Cambiar estado</button>
+                </form>
+
+                <form class="form-grid" *ngIf="activeAction === 'cierre'" (ngSubmit)="submitClose()">
+                  <div class="field">
+                    <label>Responsable</label>
+                    <select name="idResponsable" [(ngModel)]="closeModel.idResponsable" required>
+                      <option value="" disabled>Selecciona</option>
+                      <option *ngFor="let user of responsableCandidates" [value]="user.id">{{ user.nombre }} · {{ label(user.rol) }}</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Observaciones de cierre</label>
+                    <textarea name="observaciones" [(ngModel)]="closeModel.observaciones" required></textarea>
+                  </div>
+                  <button class="btn primary" type="submit">Cerrar solicitud</button>
+                </form>
+              </ng-container>
+
+              <div class="timeline-panel" *ngIf="solicitud.historia?.length">
+                <div class="section-head">
+                  <div>
+                    <h2>Historial</h2>
+                    <p>{{ solicitud.historia?.length }} movimientos registrados</p>
+                  </div>
+                </div>
+                <div class="timeline">
+                  <div class="timeline-item" *ngFor="let item of solicitud.historia">
+                    <div class="timeline-dot">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M3 12a9 9 0 1 0 3-6.7" />
+                        <path d="M3 3v6h6" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                    </div>
+                    <div>
+                      <strong>{{ label(item.accion) }}</strong>
+                      <span>{{ formatDateTime(item.fechaHora) }} · {{ item.responsableNombre || 'Sistema' }}</span>
+                      <span>{{ item.observaciones || 'Sin observaciones' }}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <ng-template #selectSolicitudHint>
+              <div class="empty-state">
+                <div>
+                  <h2>Selecciona una solicitud</h2>
+                  <p>El detalle aparecerá aquí.</p>
+                </div>
+              </div>
+            </ng-template>
+          </section>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'nueva'">
+          <section class="split-grid">
+            <div class="form-panel">
+              <h2>Registrar solicitud</h2>
+              <p>El solicitante se toma automáticamente desde el token de sesión.</p>
+              <form class="form-grid" (ngSubmit)="createSolicitud()" #newForm="ngForm">
+                <div class="form-grid two">
+                  <div class="field">
+                    <label for="newTipo">Tipo</label>
+                    <select id="newTipo" name="tipoSolicitud" [(ngModel)]="newSolicitud.tipoSolicitud" required>
+                      <option value="" disabled>Selecciona</option>
+                      <option *ngFor="let tipo of enums.tipos" [value]="tipo">{{ label(tipo) }}</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="newCanal">Canal</label>
+                    <select id="newCanal" name="canalOrigen" [(ngModel)]="newSolicitud.canalOrigen" required>
+                      <option *ngFor="let canal of enums.canales" [value]="canal">{{ label(canal) }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="newDescripcion">Descripción</label>
+                  <textarea
+                    id="newDescripcion"
+                    name="descripcion"
+                    minlength="10"
+                    maxlength="2000"
+                    [(ngModel)]="newSolicitud.descripcion"
+                    required
+                  ></textarea>
+                </div>
+                <div class="form-actions">
+                  <button class="btn secondary" type="button" (click)="suggestNewSolicitud()">Sugerir con IA</button>
+                  <button class="btn primary" type="submit" [disabled]="newForm.invalid || loading">Crear solicitud</button>
+                </div>
+              </form>
+            </div>
+
+            <aside class="chart-panel">
+              <h2>Análisis asistido</h2>
+              <div class="suggestion-box" *ngIf="draftSuggestion; else aiHint">
+                <h3>Resultado sugerido</h3>
+                <dl>
+                  <ng-container *ngFor="let item of draftSuggestion | keyvalue">
+                    <dt>{{ item.key }}</dt>
+                    <dd>{{ item.value }}</dd>
+                  </ng-container>
+                </dl>
+              </div>
+              <ng-template #aiHint>
+                <div class="notice">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                  <div>
+                    <strong>IA de clasificación</strong>
+                    <span>Al analizar una descripción, el backend sugerirá tipo y prioridad para acelerar el triage.</span>
+                  </div>
+                </div>
+              </ng-template>
+            </aside>
+          </section>
+        </ng-container>
+
+        <ng-container *ngSwitchCase="'usuarios'">
+          <section class="split-grid" *ngIf="isManager; else restrictedUsers">
+            <div class="panel">
+              <div class="panel-title">
+                <div>
+                  <h2>Directorio</h2>
+                  <p>{{ usuarios.length }} usuarios encontrados</p>
+                </div>
+                <button class="btn secondary" type="button" (click)="loadUsuarios()">Actualizar</button>
+              </div>
+
+              <div class="table-shell" *ngIf="usuarios.length; else emptyUsers">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Nombre</th>
+                      <th>Rol</th>
+                      <th>Estado</th>
+                      <th>Cédula</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr *ngFor="let user of usuarios">
+                      <td>
+                        <div class="cell-main">
+                          <strong>{{ user.nombre }}</strong>
+                          <span>{{ user.email }}</span>
+                        </div>
+                      </td>
+                      <td><span class="badge">{{ label(user.rol) }}</span></td>
+                      <td><span class="badge" [class.green]="user.estado === 'ACTIVO'" [class.amber]="user.estado !== 'ACTIVO'">{{ label(user.estado) }}</span></td>
+                      <td>{{ user.cedula }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <ng-template #emptyUsers>
+                <div class="empty-state">
+                  <div>
+                    <h2>Sin usuarios</h2>
+                    <p>El directorio aparecerá después de consultar el backend.</p>
+                  </div>
+                </div>
+              </ng-template>
+            </div>
+
+            <aside class="form-panel">
+              <h2>Nuevo usuario</h2>
+              <p *ngIf="isAdmin; else adminNotice">El registro queda disponible para activación según la lógica del backend.</p>
+              <ng-template #adminNotice>
+                <p>Solo administradores pueden crear usuarios.</p>
+              </ng-template>
+
+              <form class="form-grid" *ngIf="isAdmin; else noAdminCreate" (ngSubmit)="createUser()" #userForm="ngForm">
+                <div class="field">
+                  <label>Nombre</label>
+                  <input name="nombre" [(ngModel)]="userModel.nombre" required />
+                </div>
+                <div class="field">
+                  <label>Email</label>
+                  <input name="email" type="email" [(ngModel)]="userModel.email" required />
+                </div>
+                <div class="form-grid two">
+                  <div class="field">
+                    <label>Cédula</label>
+                    <input name="cedula" [(ngModel)]="userModel.cedula" required />
+                  </div>
+                  <div class="field">
+                    <label>Rol</label>
+                    <select name="rol" [(ngModel)]="userModel.rol" required>
+                      <option *ngFor="let rol of enums.roles" [value]="rol">{{ label(rol) }}</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Contraseña</label>
+                  <input name="password" type="password" [(ngModel)]="userModel.password" required />
+                </div>
+                <button class="btn primary" type="submit" [disabled]="userForm.invalid || loading">Registrar usuario</button>
+              </form>
+
+              <ng-template #noAdminCreate>
+                <div class="notice">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                  <div>
+                    <strong>Permiso requerido</strong>
+                    <span>Ingresa como administrador para habilitar el registro de usuarios.</span>
+                  </div>
+                </div>
+              </ng-template>
+            </aside>
+          </section>
+
+          <ng-template #restrictedUsers>
+            <div class="empty-state">
+              <div>
+                <h2>Acceso restringido</h2>
+                <p>Tu rol actual no tiene permisos para consultar usuarios.</p>
+              </div>
+            </div>
+          </ng-template>
+        </ng-container>
+
+        <ng-container *ngSwitchDefault>
+          <section class="metrics-grid">
+            <article class="metric-card">
+              <span>Solicitudes</span>
+              <strong>{{ solicitudes.length }}</strong>
+              <small>Casos visibles para tu rol</small>
+            </article>
+            <article class="metric-card">
+              <span>Activas</span>
+              <strong>{{ metricActive() }}</strong>
+              <small>Sin cierre registrado</small>
+            </article>
+            <article class="metric-card">
+              <span>Críticas</span>
+              <strong>{{ metricCritical() }}</strong>
+              <small>Prioridad máxima</small>
+            </article>
+            <article class="metric-card">
+              <span>IA pendiente</span>
+              <strong>{{ metricIaPending() }}</strong>
+              <small>Sugerencias por confirmar</small>
+            </article>
+          </section>
+
+          <section class="dashboard-grid">
+            <div class="panel">
+              <div class="panel-title">
+                <div>
+                  <h2>Bandeja reciente</h2>
+                  <p>{{ lastSync ? 'Actualizado ' + formatDateTime(lastSync.toISOString()) : 'Carga inicial pendiente' }}</p>
+                </div>
+                <button class="btn soft" type="button" (click)="setView('solicitudes')">Ver todo</button>
+              </div>
+
+              <div class="table-shell" *ngIf="recentSolicitudes.length; else emptyRecent">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Solicitud</th>
+                      <th>Estado</th>
+                      <th>Prioridad</th>
+                      <th>Responsable</th>
+                      <th>Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="is-clickable" *ngFor="let solicitud of recentSolicitudes" (click)="selectSolicitud(solicitud.id)">
+                      <td>
+                        <div class="cell-main">
+                          <strong>#{{ solicitud.id }} · {{ label(solicitud.tipoSolicitud) }}</strong>
+                          <span>{{ truncate(solicitud.descripcion) }}</span>
+                        </div>
+                      </td>
+                      <td><span class="status-badge" [attr.data-status]="solicitud.estadoSolicitud">{{ label(solicitud.estadoSolicitud) }}</span></td>
+                      <td>
+                        <span class="priority-badge" [attr.data-priority]="solicitud.tipoPrioridad || ''">
+                          {{ label(solicitud.tipoPrioridad || 'Sin prioridad') }}
+                        </span>
+                      </td>
+                      <td>{{ solicitud.responsableNombre || 'Sin asignar' }}</td>
+                      <td>{{ formatDateTime(solicitud.fechaRegistro) }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <ng-template #emptyRecent>
+                <div class="empty-state">
+                  <div>
+                    <h2>Sin solicitudes</h2>
+                    <p>Cuando existan casos registrados aparecerán en esta bandeja.</p>
+                  </div>
+                </div>
+              </ng-template>
+            </div>
+
+            <aside class="charts-stack">
+              <div class="chart-panel">
+                <h2>Estados</h2>
+                <div class="donut-wrap">
+                  <div class="donut" [style.background]="distributionGradient('estadoSolicitud', enums.estados)"></div>
+                  <div class="legend">
+                    <div class="legend-row" *ngFor="let estado of enums.estados">
+                      <span><i></i>{{ label(estado) }}</span>
+                      <b>{{ countBy('estadoSolicitud', estado) }}</b>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="chart-panel">
+                <h2>Prioridades</h2>
+                <div class="donut-wrap">
+                  <div class="donut" [style.background]="distributionGradient('tipoPrioridad', enums.prioridades)"></div>
+                  <div class="legend">
+                    <div class="legend-row" *ngFor="let prioridad of enums.prioridades">
+                      <span><i></i>{{ label(prioridad) }}</span>
+                      <b>{{ countBy('tipoPrioridad', prioridad) }}</b>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </section>
+        </ng-container>
+      </ng-container>
+    </main>
+  </div>
+</ng-template>
+
+<div id="toast-root" aria-live="polite" aria-atomic="true">
+  <div class="toast" *ngFor="let toast of toasts" [class.success]="toast.type === 'success'" [class.error]="toast.type === 'error'">
+    <button class="toast-close" type="button" title="Cerrar" (click)="closeToast(toast.id)">×</button>
+    <strong>{{ toast.title }}</strong>
+    <span>{{ toast.message }}</span>
+  </div>
+</div>

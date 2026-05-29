@@ -1,0 +1,41 @@
+@import './styles/variables.css';
+@import './styles/global.css';
+@import './styles/components.css';
+
+:root {
+  --primary-navy: #0b2f4a;
+  --primary-blue: #0f6fb3;
+  --primary-blue-dark: #0b4e82;
+  --primary-green: #119a7b;
+  --primary-green-dark: #08725d;
+  --primary-amber: #c77903;
+  --primary-red: #c94343;
+  --bg-light: #edf5f7;
+  --bg-white: #ffffff;
+  --bg-soft: #f6fafb;
+  --text-primary: #132433;
+  --text-muted: #647788;
+  --border-light: #d7e4e8;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+  --shadow-md: 0 10px 25px -5px rgba(0,0,0,0.1);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --transition: all 0.2s ease;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #edf5f7;
+  color: #132433;
+}
+
+button {
+  cursor: pointer;
+}

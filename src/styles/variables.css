@@ -1,0 +1,48 @@
+:root {
+  /* Colores principales */
+  --primary-navy: #0b2f4a;
+  --primary-blue: #0f6fb3;
+  --primary-blue-dark: #0b4e82;
+  --primary-green: #119a7b;
+  --primary-green-dark: #08725d;
+  --primary-amber: #c77903;
+  --primary-red: #c94343;
+  
+  /* Fondos */
+  --bg-light: #edf5f7;
+  --bg-white: #ffffff;
+  --bg-soft: #f6fafb;
+  --bg-strong: #e6f2f4;
+  
+  /* Estados */
+  --state-blue-soft: #dceef8;
+  --state-green-soft: #dff5ef;
+  --state-amber-soft: #fff1d6;
+  --state-red-soft: #ffe3e3;
+  --state-gray-soft: #e9eef1;
+  
+  /* Texto */
+  --text-primary: #132433;
+  --text-muted: #647788;
+  --text-light: #f5fbfd;
+  
+  /* Bordes */
+  --border-light: #d7e4e8;
+  
+  /* Sombras */
+  --shadow-md: 0 18px 45px rgba(11, 47, 74, 0.12);
+  --shadow-sm: 0 10px 25px rgba(11, 47, 74, 0.08);
+  
+  /* Layout */
+  --sidebar-width: 280px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  
+  /* Transiciones */
+  --transition-fast: 140ms ease;
+  --transition-normal: 200ms ease;
+  
+  /* Tipografía */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
